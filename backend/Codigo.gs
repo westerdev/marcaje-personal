@@ -8,7 +8,7 @@
  *   Reporte AAAA-MM -> se generan desde el menú "Marcaje"
  *
  * Todas las horas se toman del servidor (no del dispositivo), en la zona
- * horaria del proyecto de Apps Script (Configuración del proyecto).
+ * horaria de la hoja de cálculo (Archivo > Configuración > Zona horaria).
  */
 
 const HOJAS = { CONFIG: 'Config', EMPLEADOS: 'Empleados', MARCAS: 'Marcas' };
@@ -39,8 +39,8 @@ function configPorDefecto_() {
     ['MINUTOS_ALMUERZO', '60', 'Minutos de almuerzo que no cuentan como jornada'],
     ['TOLERANCIA_MIN', '10', 'Minutos de gracia antes de contar atraso'],
     ['DIAS_LABORALES', '1,2,3,4,5', 'Días laborales: 1=lunes ... 6=sábado, 7=domingo'],
-    ['OFICINA_LAT', '', 'Latitud de la oficina (ej. 14.6349). Búsquela en Google Maps.'],
-    ['OFICINA_LNG', '', 'Longitud de la oficina (ej. -90.5069)'],
+    ['OFICINA_LAT', '', 'Latitud de la oficina (ej. 13.6929 en San Salvador). Clic derecho en Google Maps.'],
+    ['OFICINA_LNG', '', 'Longitud de la oficina (ej. -89.2182)'],
     ['RADIO_METROS', '150', 'Distancia máxima a la oficina para marcar desde el celular'],
     ['BLOQUEAR_FUERA_ZONA', 'NO', 'SI = rechaza marcas fuera del radio. NO = las acepta pero las señala.'],
     ['FOTO_KIOSCO', 'SI', 'SI = la tablet de la entrada toma una foto en cada marca'],
@@ -358,7 +358,7 @@ function guardarMarcaDeHoy_(id, dia, marcas) {
 
 function generarReporteMenu() {
   const ui = SpreadsheetApp.getUi();
-  const sugerido = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM');
+  const sugerido = Utilities.formatDate(new Date(), zonaHoraria_(), 'yyyy-MM');
   const r = ui.prompt('Reporte mensual', 'Mes a reportar (AAAA-MM). Ejemplo: ' + sugerido, ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK) return;
   const mes = r.getResponseText().trim() || sugerido;
@@ -374,7 +374,7 @@ function generarReporteMenu() {
 function generarReporte(mes) {
   const ss = SpreadsheetApp.getActive();
   const c = config_();
-  const tz = Session.getScriptTimeZone();
+  const tz = zonaHoraria_();
   const diasLaborales = String(c.DIAS_LABORALES || '1,2,3,4,5').split(',').map(function (x) { return parseInt(x, 10); });
   const almuerzo = parseInt(c.MINUTOS_ALMUERZO, 10) || 0;
 
@@ -397,7 +397,10 @@ function generarReporte(mes) {
   const partes = mes.split('-').map(Number);
   const hoyTxt = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
   const dias = [];
-  for (let d = new Date(partes[0], partes[1] - 1, 1); d.getMonth() === partes[1] - 1; d.setDate(d.getDate() + 1)) {
+  const diasEnMes = new Date(Date.UTC(partes[0], partes[1], 0)).getUTCDate();
+  for (let n = 1; n <= diasEnMes; n++) {
+    // Mediodía UTC: cae en el mismo día calendario en cualquier zona de América
+    const d = new Date(Date.UTC(partes[0], partes[1] - 1, n, 12));
     const txt = Utilities.formatDate(d, tz, 'yyyy-MM-dd');
     if (txt > hoyTxt) break;
     const diaSemana = Number(Utilities.formatDate(d, tz, 'u')); // 1=lunes ... 7=domingo
@@ -559,9 +562,14 @@ function leerEmpleados_() {
   return { hoja: hoja, filas: filas };
 }
 
+/** Zona horaria de la hoja de cálculo (Archivo > Configuración). Ej.: America/El_Salvador */
+function zonaHoraria_() {
+  return SpreadsheetApp.getActive().getSpreadsheetTimeZone();
+}
+
 function ahora_() {
   const d = new Date();
-  const tz = Session.getScriptTimeZone();
+  const tz = zonaHoraria_();
   const hora = Utilities.formatDate(d, tz, 'HH:mm:ss');
   return {
     fecha: d,

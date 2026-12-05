@@ -30,7 +30,7 @@ Sistema de control de asistencia **sin costo y sin servidores** para empresas pe
 1. Cree una hoja nueva en [sheets.new](https://sheets.new) y póngale nombre, por ejemplo *Marcaje de personal*.
 2. Abra **Extensiones → Apps Script**.
 3. Borre el contenido de `Código.gs` y pegue todo el archivo [`backend/Codigo.gs`](backend/Codigo.gs). Guarde.
-4. En **Configuración del proyecto** (ícono ⚙), elija la **zona horaria** de su país. **Esto es importante:** de ella dependen todas las horas.
+4. Revise que la hoja tenga la **zona horaria** correcta en **Archivo → Configuración**: para El Salvador es *(GMT-06:00) Hora de Centroamérica / America/El_Salvador*. De ella dependen todas las horas. La hoja de Wester ya está configurada.
 5. Vuelva a la hoja y recárguela. Aparece el menú **Marcaje**. Ejecute **Marcaje → 1. Preparar hojas** y acepte los permisos que pide Google.
 
 ### 2. Configurar

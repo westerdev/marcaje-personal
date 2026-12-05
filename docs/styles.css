@@ -1,13 +1,16 @@
+/* Identidad visual: Wester Revelado Digital */
 :root {
-  --azul: #1f4e8c;
-  --azul-claro: #e8eef7;
-  --verde: #1e7d45;
-  --amarillo: #a86200;
-  --rojo: #b3261e;
-  --fondo: #f5f6f8;
-  --texto: #1d1f23;
-  --tenue: #5f6670;
-  --borde: #d6dae0;
+  --verde: #1fa954;
+  --verde-osc: #15863f;
+  --verde-claro: #e7f6ed;
+  --naranja: #ff6000;
+  --naranja-claro: #fff0e6;
+  --rojo: #da251e;
+  --negro: #111111;
+  --fondo: #f6f7f6;
+  --texto: #1b1d1c;
+  --tenue: #5d6460;
+  --borde: #d7dcd9;
   --radio: 14px;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--texto);
@@ -17,20 +20,42 @@
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; }
 [hidden] { display: none !important; }
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+/* Encabezado con logo */
 .barra {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 12px 18px; padding-top: max(12px, env(safe-area-inset-top));
-  background: var(--azul); color: #fff;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 18px; padding-top: max(10px, env(safe-area-inset-top));
+  background: #fff;
 }
-.barra h1 { font-size: 1.15rem; margin: 0; font-weight: 600; }
-.icono { background: none; border: 0; color: #fff; font-size: 1.4rem; cursor: pointer; opacity: .8; }
+.logo { height: 56px; width: auto; display: block; }
+@media (min-width: 760px) { .logo { height: 72px; } }
+.barra-der { display: flex; align-items: center; gap: 10px; }
+.etiqueta {
+  display: none; font-weight: 800; font-style: italic; text-transform: uppercase;
+  letter-spacing: .5px; color: var(--negro); font-size: .95rem;
+}
+@media (min-width: 600px) { .etiqueta { display: inline; } }
+.icono { background: none; border: 0; color: var(--negro); font-size: 1.5rem; cursor: pointer; opacity: .7; padding: 4px; }
+.icono:hover { opacity: 1; }
 
-main { max-width: 980px; margin: 0 auto; padding: 20px 16px 40px; }
-h2 { font-size: 1.3rem; margin: 8px 0 12px; }
-h3 { font-size: 1rem; margin: 28px 0 8px; color: var(--tenue); }
+/* Franjas naranja + banda verde, como en el logo */
+.franjas {
+  height: 16px;
+  background:
+    repeating-linear-gradient(to bottom, var(--naranja) 0 2px, transparent 2px 4px) top / 100% 8px no-repeat,
+    linear-gradient(var(--verde), var(--verde)) bottom / 100% 6px no-repeat;
+}
+
+main { max-width: 980px; margin: 0 auto; padding: 22px 16px 40px; }
+h2 { font-size: 1.35rem; margin: 8px 0 12px; font-weight: 800; }
+h3 {
+  font-size: .85rem; margin: 28px 0 8px; color: var(--tenue);
+  text-transform: uppercase; letter-spacing: .6px;
+}
 .tenue { color: var(--tenue); }
 .centro { text-align: center; }
+code { background: var(--naranja-claro); color: #9a3a00; padding: 1px 5px; border-radius: 4px; }
 
 /* Formularios */
 form { display: grid; gap: 14px; max-width: 420px; }
@@ -39,40 +64,49 @@ input {
   font: inherit; font-size: 1.1rem; padding: 12px 14px;
   border: 1px solid var(--borde); border-radius: 10px; background: #fff;
 }
-input:focus { outline: 3px solid var(--azul-claro); border-color: var(--azul); }
+input:focus { outline: 3px solid var(--verde-claro); border-color: var(--verde); }
 
 button { font: inherit; cursor: pointer; }
 .primario, .secundario {
-  padding: 13px 18px; border-radius: 10px; font-size: 1rem; font-weight: 600; border: 1px solid transparent;
+  padding: 13px 18px; border-radius: 10px; font-size: 1rem; font-weight: 700; border: 1px solid transparent;
 }
-.primario { background: var(--azul); color: #fff; }
-.secundario { background: transparent; color: var(--azul); border-color: var(--borde); }
+.primario { background: var(--verde); color: #fff; }
+.primario:hover { background: var(--verde-osc); }
+.secundario { background: #fff; color: var(--verde-osc); border-color: var(--borde); }
+.secundario:hover { border-color: var(--verde); }
 button:disabled { opacity: .5; cursor: default; }
 
 .opcion {
   display: grid; gap: 4px; width: 100%; max-width: 520px; text-align: left;
   padding: 18px; margin-bottom: 12px; background: #fff;
-  border: 1px solid var(--borde); border-radius: var(--radio);
+  border: 2px solid var(--borde); border-left: 6px solid var(--verde); border-radius: var(--radio);
 }
 .opcion strong { font-size: 1.1rem; }
 .opcion span { color: var(--tenue); }
-.opcion:hover { border-color: var(--azul); }
+.opcion:hover { border-color: var(--verde); }
 
 /* Reloj */
 .saludo { font-size: 1.15rem; margin: 0 0 4px; }
-.reloj { font-size: 3rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
+.reloj {
+  font-size: 3rem; font-weight: 800; font-style: italic; color: var(--negro);
+  font-variant-numeric: tabular-nums; letter-spacing: -1px;
+}
 .reloj.grande { font-size: clamp(3.5rem, 10vw, 6rem); }
-.fecha { color: var(--tenue); text-transform: capitalize; margin-bottom: 18px; }
+.fecha { color: var(--tenue); margin-bottom: 18px; }
 
 /* Botones de marca */
 .botones { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 16px; }
 .marca {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-  min-height: 108px; padding: 14px 8px; background: #fff;
-  border: 2px solid var(--borde); border-radius: var(--radio); font-weight: 600; font-size: 1rem;
+  min-height: 108px; padding: 14px 8px; background: #fff; color: var(--texto);
+  border: 2px solid var(--borde); border-radius: var(--radio); font-weight: 700; font-size: 1rem;
 }
 .marca .ico { font-size: 1.8rem; }
-.marca.sugerido { border-color: var(--azul); background: var(--azul-claro); box-shadow: 0 0 0 3px rgba(31,78,140,.15); }
+.marca:hover:not(:disabled) { border-color: var(--verde); }
+.marca.sugerido {
+  border-color: var(--naranja); background: var(--naranja-claro);
+  box-shadow: 0 0 0 3px rgba(255, 96, 0, .18);
+}
 .marca:disabled { opacity: .45; }
 
 .marcas { list-style: none; padding: 0; margin: 0 0 18px; }
@@ -81,32 +115,33 @@ button:disabled { opacity: .5; cursor: default; }
 /* Kiosco */
 .kiosco { display: grid; gap: 28px; align-items: start; }
 @media (min-width: 760px) { .kiosco { grid-template-columns: 1fr 1fr; } }
-#camara { width: 160px; border-radius: 12px; border: 1px solid var(--borde); background: #000; }
+#camara { width: 160px; border-radius: 12px; border: 3px solid var(--verde); background: #000; }
 .pin {
   height: 56px; margin: 6px auto 14px; max-width: 320px; text-align: center;
   font-size: 2.4rem; letter-spacing: 10px; background: #fff;
-  border: 1px solid var(--borde); border-radius: 12px; line-height: 56px;
+  border: 2px solid var(--verde); border-radius: 12px; line-height: 52px;
 }
 .teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 320px; margin: 0 auto; }
 .teclado button {
-  height: 70px; font-size: 1.6rem; font-weight: 600; background: #fff;
+  height: 70px; font-size: 1.6rem; font-weight: 700; background: #fff; color: var(--negro);
   border: 1px solid var(--borde); border-radius: 12px;
 }
-.teclado button:active { background: var(--azul-claro); }
-.teclado .ok { background: var(--azul); color: #fff; border-color: var(--azul); }
+.teclado button:active { background: var(--verde-claro); }
+.teclado .ok { background: var(--verde); color: #fff; border-color: var(--verde); }
+.teclado .ok:active { background: var(--verde-osc); }
 
 /* Avisos */
 .aviso {
   position: fixed; inset: 0; display: grid; place-items: center; padding: 20px;
-  background: rgba(20, 24, 30, .55); z-index: 10;
+  background: rgba(17, 17, 17, .55); z-index: 10;
 }
 .aviso-caja {
   width: 100%; max-width: 420px; padding: 26px 22px; text-align: center;
-  background: #fff; border-radius: 18px; border-top: 8px solid var(--azul);
+  background: #fff; border-radius: 18px; border-top: 8px solid var(--verde);
 }
 .aviso.ok .aviso-caja { border-top-color: var(--verde); }
-.aviso.alerta .aviso-caja { border-top-color: var(--amarillo); }
+.aviso.alerta .aviso-caja { border-top-color: var(--naranja); }
 .aviso.error .aviso-caja { border-top-color: var(--rojo); }
 .aviso-icono { font-size: 2.6rem; }
-.aviso-titulo { font-size: 1.3rem; font-weight: 700; margin: 8px 0; }
+.aviso-titulo { font-size: 1.3rem; font-weight: 800; margin: 8px 0; }
 .aviso-caja .primario { margin-top: 10px; min-width: 140px; }

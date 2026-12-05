@@ -1,6 +1,6 @@
 // Guarda la pantalla para que abra rápido. Las marcas siempre requieren internet.
-const CACHE = 'marcaje-v1';
-const ARCHIVOS = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'icono.svg', 'manifest.webmanifest'];
+const CACHE = 'marcaje-v2';
+const ARCHIVOS = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'icono.svg', 'icono-192.png', 'logo.png', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)));

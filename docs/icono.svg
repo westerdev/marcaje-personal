@@ -1,5 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#1f4e8c"/>
-  <circle cx="256" cy="256" r="150" fill="none" stroke="#fff" stroke-width="36"/>
-  <path d="M256 160v104l70 44" fill="none" stroke="#fff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="512" height="512" rx="112" fill="#1fa954"/>
+  <g fill="#ff6000">
+    <rect x="0" y="118" width="120" height="16"/><rect x="0" y="168" width="96" height="16"/>
+    <rect x="0" y="218" width="120" height="16"/><rect x="0" y="268" width="80" height="16"/>
+    <rect x="0" y="318" width="110" height="16"/><rect x="0" y="368" width="90" height="16"/>
+  </g>
+  <circle cx="290" cy="256" r="150" fill="#fff"/>
+  <circle cx="290" cy="256" r="150" fill="none" stroke="#111" stroke-width="22"/>
+  <path d="M290 166v96l64 40" fill="none" stroke="#ff6000" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="290" cy="262" r="16" fill="#111"/>
 </svg>

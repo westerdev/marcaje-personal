@@ -74,7 +74,8 @@
     const tick = () => {
       const d = new Date();
       const hora = d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
-      const fecha = d.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' });
+      const f = d.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' });
+      const fecha = f.charAt(0).toUpperCase() + f.slice(1);
       $$('[data-reloj]').forEach((el) => { el.textContent = hora; });
       $$('[data-fecha]').forEach((el) => { el.textContent = fecha; });
     };

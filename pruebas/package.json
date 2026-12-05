@@ -1,0 +1,11 @@
+{
+  "name": "marcaje-pruebas",
+  "private": true,
+  "description": "Pruebas automáticas del sistema de marcaje (no se publican)",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0"
+  }
+}

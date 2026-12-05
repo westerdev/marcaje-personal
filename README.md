@@ -76,6 +76,19 @@ Usa WebAuthn (passkeys): el sensor de huella o de rostro que ya tiene el teléfo
 - **Qué garantiza:** que quien marca puede desbloquear ese teléfono. El teléfono no dice *qué* dedo se usó. Si el empleado registró en su celular la huella de otra persona, o si le da a alguien el patrón o PIN de desbloqueo (Android y iPhone lo aceptan en lugar de la huella), esa persona podría marcar.
 - **Requisitos:** Android 9 o más reciente con Chrome, o iPhone con iOS 16 o más reciente, y un bloqueo de pantalla configurado. El script de Apps Script debe usar el motor V8 (el que traen los proyectos nuevos).
 
+## Pruebas automáticas (para desarrolladores)
+
+La carpeta `pruebas/` no se publica. Prueba `backend/Codigo.gs` con un simulador de Google Sheets en memoria, sin tocar la hoja real, y prueba la pantalla en Chromium con un sensor de huella virtual.
+
+```bash
+cd pruebas
+npm install
+npx playwright install chromium   # solo la primera vez
+npm test
+```
+
+Las capturas de pantalla quedan en `pruebas/capturas/`.
+
 ## Límites conocidos
 - Los turnos que cruzan la medianoche no están soportados todavía.
 - Se requiere internet para marcar.

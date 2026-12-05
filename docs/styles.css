@@ -102,7 +102,7 @@ button:disabled { opacity: .5; cursor: default; }
   border: 2px solid var(--borde); border-radius: var(--radio); font-weight: 700; font-size: 1rem;
 }
 .marca .ico { font-size: 1.8rem; }
-.marca:hover:not(:disabled) { border-color: var(--verde); }
+.marca:hover:not(:disabled):not(.sugerido) { border-color: var(--verde); }
 .marca.sugerido {
   border-color: var(--naranja); background: var(--naranja-claro);
   box-shadow: 0 0 0 3px rgba(255, 96, 0, .18);

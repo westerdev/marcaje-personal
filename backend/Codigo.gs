@@ -271,7 +271,8 @@ function marcar_(req) {
     if (req.foto && req.origen === 'KIOSCO') foto = guardarFoto_(req.foto, emp, t);
 
     SpreadsheetApp.getActive().getSheetByName(HOJAS.MARCAS).appendRow([
-      t.fecha, t.dia, t.hora, emp.id, emp.nombre, tipo, req.origen,
+      // El apóstrofo obliga a Sheets a guardar texto: '001' no se convierte en 1
+      t.fecha, "'" + t.dia, "'" + t.hora, "'" + emp.id, emp.nombre, tipo, req.origen,
       lat, lng, prec, dist, dentro, atraso, foto, obs.join('; '),
     ]);
     guardarMarcaDeHoy_(emp.id, t.dia, hoy.concat([{ tipo: tipo, hora: t.hora.substring(0, 5) }]));
@@ -384,11 +385,11 @@ function generarReporte(mes) {
     ? hojaMarcas.getRange(2, 1, hojaMarcas.getLastRow() - 1, CABECERAS.Marcas.length).getValues() : [];
   const porDia = {};
   valores.forEach(function (r) {
-    const dia = String(r[1]);
+    const dia = r[1] instanceof Date ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd') : String(r[1]);
     if (dia.indexOf(mes) !== 0) return;
-    const clave = r[3] + '|' + dia;
+    const clave = normalizarId_(r[3]) + '|' + dia;
     const d = porDia[clave] || (porDia[clave] = { marcas: {}, atraso: 0, fueraZona: false, obs: [] });
-    if (!d.marcas[r[5]]) d.marcas[r[5]] = { fecha: r[0], hora: String(r[2]).substring(0, 5) };
+    if (!d.marcas[r[5]]) d.marcas[r[5]] = { fecha: r[0], hora: Utilities.formatDate(new Date(r[0]), tz, 'HH:mm') };
     if (r[5] === 'ENTRADA') d.atraso = Number(r[12]) || 0;
     if (r[11] === 'NO') d.fueraZona = true;
   });
@@ -419,7 +420,7 @@ function generarReporte(mes) {
     const tot = { trabajados: 0, ausencias: 0, atrasos: 0, minAtraso: 0, minutos: 0, extra: 0, incompletos: 0, fueraZona: 0 };
 
     dias.forEach(function (dia) {
-      const d = porDia[f[E.ID] + '|' + dia.txt];
+      const d = porDia[normalizarId_(f[E.ID]) + '|' + dia.txt];
       if (!d) {
         if (dia.laboral && f[E.ACTIVO] === 'SI') {
           tot.ausencias++;
@@ -578,6 +579,11 @@ function ahora_() {
     texto: Utilities.formatDate(d, tz, 'yyyy-MM-dd HH:mm'),
     minutosDelDia: aMinutos_(hora),
   };
+}
+
+/** '001', 1 y '1' son el mismo empleado (Sheets a veces quita los ceros a la izquierda). */
+function normalizarId_(id) {
+  return String(id).trim().replace(/^'/, '').replace(/^0+(?=.)/, '');
 }
 
 function aMinutos_(hhmm) {

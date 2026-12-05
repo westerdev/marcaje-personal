@@ -1,0 +1,74 @@
+# Marcaje de personal
+
+Sistema de control de asistencia **sin costo y sin servidores** para empresas pequeñas (probado para 30-100 empleados).
+
+- **Datos y reportes:** una hoja de Google Sheets (solo la ve el administrador).
+- **Backend:** Google Apps Script (gratis, lo ejecuta Google).
+- **Pantalla de marcaje:** página web estática en GitHub Pages (carpeta `docs/`) (gratis), instalable en el celular como app.
+
+```
+ Celular del empleado ─┐                       ┌─> Hoja "Marcas"
+ (token + GPS)         ├──> Apps Script (API) ─┤
+ Tablet de la entrada ─┘                       └─> Fotos en Drive
+ (PIN + foto)                                       Reportes PDF/Excel
+```
+
+## Qué hace
+
+| Función | Detalle |
+|---|---|
+| Marcas | Entrada, salida a almuerzo, regreso de almuerzo y salida. La hora la pone el servidor, no el dispositivo. |
+| Celular | Cada empleado vincula **un solo celular** a su cuenta. Se guarda la ubicación GPS y la distancia a la oficina. |
+| Kiosco | Tablet o PC en la entrada: el empleado escribe su PIN y la cámara toma una foto (opcional). |
+| Fuera de zona | Se puede **rechazar** o solo **señalar** cada marca hecha lejos de la oficina. Los empleados con `PermiteRemoto = SI` (vendedores, técnicos) pueden marcar desde donde estén. |
+| Reportes | Por mes: horas trabajadas, horas extra, atrasos, ausencias, días incompletos y marcas fuera de zona. |
+| Exportar | PDF o Excel del reporte, guardado en Drive. |
+
+## Instalación (unos 20 minutos)
+
+### 1. Crear la hoja y el script
+1. Cree una hoja nueva en [sheets.new](https://sheets.new) y póngale nombre, por ejemplo *Marcaje de personal*.
+2. Abra **Extensiones → Apps Script**.
+3. Borre el contenido de `Código.gs` y pegue todo el archivo [`backend/Codigo.gs`](backend/Codigo.gs). Guarde.
+4. En **Configuración del proyecto** (ícono ⚙), elija la **zona horaria** de su país. **Esto es importante:** de ella dependen todas las horas.
+5. Vuelva a la hoja y recárguela. Aparece el menú **Marcaje**. Ejecute **Marcaje → 1. Preparar hojas** y acepte los permisos que pide Google.
+
+### 2. Configurar
+- **Hoja `Config`:** nombre de la empresa, horarios, tolerancia y días laborales. Para la ubicación de la oficina, abra Google Maps, haga clic derecho sobre la oficina y copie las coordenadas en `OFICINA_LAT` y `OFICINA_LNG`.
+- **Hoja `Empleados`:** un empleado por fila. `PIN` debe tener de 4 a 6 dígitos y no repetirse. `Activo` = SI/NO. `HoraEntrada` y `HoraSalida` se llenan solo si el empleado tiene un horario distinto al general. **No edite** las columnas `TokenDispositivo` ni `VinculadoEl`.
+- Ejecute **Marcaje → Verificar empleados** para detectar PIN repetidos.
+
+### 3. Publicar el backend
+1. En Apps Script: **Implementar → Nueva implementación → Tipo: Aplicación web**.
+2. *Ejecutar como:* **Yo**. *Quién tiene acceso:* **Cualquier usuario**.
+3. Copie la URL que termina en `/exec` y péguela en [`docs/config.js`](docs/config.js).
+
+> Cada vez que cambie `Codigo.gs`, vaya a **Implementar → Gestionar implementaciones → Editar → Versión: nueva**. Así la URL no cambia.
+
+### 4. Publicar la pantalla de marcaje (GitHub Pages)
+Ya está publicada desde la carpeta `docs/` del repositorio, en **https://westerdev.github.io/marcaje-personal/**.
+Cada `git push` a `main` la actualiza sola en uno o dos minutos.
+
+Si prefiere no usar GitHub, Netlify o Cloudflare Pages también son gratis: basta con arrastrar la carpeta `docs/`. Lo único obligatorio es que la página use **HTTPS**, porque sin eso el GPS y la cámara no funcionan.
+
+### 5. Poner en marcha
+- **Kiosco:** en la tablet, abra la URL, elija *Tablet o PC de la entrada* y escriba la `CLAVE_KIOSCO` de la hoja Config. Conviene fijar la pantalla en modo kiosco (Android: *Fijar pantalla*; iPad: *Acceso guiado*).
+- **Celulares:** envíe la URL a los empleados. Cada uno elige *Es mi celular* y escribe su ID y PIN. Después pueden usar **Agregar a pantalla de inicio** para tenerla como app.
+
+## Uso diario del administrador
+- **Ver marcas:** hoja `Marcas`. Las columnas `DentroZona` y `Observacion` muestran lo que hay que revisar.
+- **Reporte del mes:** **Marcaje → Generar reporte mensual…**, y luego *Exportar a PDF* o *Excel*.
+- **Cambio de celular:** **Marcaje → Desvincular celular de un empleado…**. Después el empleado vuelve a vincular el nuevo.
+- **Empleado que se va:** ponga `Activo = NO` en lugar de borrar la fila, para conservar su historial.
+- **Corregir una marca olvidada:** agregue una fila a mano en `Marcas` y escriba el motivo en `Observacion`.
+
+## Límites conocidos
+- Los turnos que cruzan la medianoche no están soportados todavía.
+- Se requiere internet para marcar.
+- Google Sheets aguanta varios años de marcas de 100 empleados. Aun así, conviene archivar la hoja `Marcas` una vez al año.
+- Seguridad: la hoja solo la ve su dueño, pero los PIN están en texto plano dentro de ella. No la comparta.
+
+## Próximos pasos (fase 2)
+- **Huella o rostro en el celular** (WebAuthn/passkeys): confirmaría con el sensor del propio teléfono que quien marca es el dueño. No cuesta nada.
+- Marcas pendientes sin conexión (se envían al volver el internet).
+- Panel web para supervisores con la asistencia del día.

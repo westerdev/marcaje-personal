@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f4e8c">
+  <title>Marcaje de personal</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icono.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="barra">
+    <h1 id="empresa">Marcaje de personal</h1>
+    <button id="btn-ajustes" class="icono" aria-label="Ajustes del dispositivo" hidden>⚙</button>
+  </header>
+
+  <main>
+    <!-- Cargando -->
+    <section id="vista-cargando" class="vista">
+      <p class="centro tenue">Cargando…</p>
+    </section>
+
+    <!-- Primera vez: elegir modo -->
+    <section id="vista-inicio" class="vista" hidden>
+      <h2>¿Cómo se usará este dispositivo?</h2>
+      <button class="opcion" data-ir="vista-vincular">
+        <strong>📱 Es mi celular</strong>
+        <span>Marcaré mi entrada y salida desde aquí.</span>
+      </button>
+      <button class="opcion" data-ir="vista-config-kiosco">
+        <strong>🖥️ Tablet o PC de la entrada</strong>
+        <span>Todos los empleados marcan aquí con su PIN. Requiere la clave del administrador.</span>
+      </button>
+    </section>
+
+    <!-- Vincular celular -->
+    <section id="vista-vincular" class="vista" hidden>
+      <h2>Vincular mi celular</h2>
+      <p class="tenue">Solo se hace una vez. Su cuenta quedará asociada a este celular.</p>
+      <form id="form-vincular">
+        <label>ID de empleado <input name="empleado" inputmode="numeric" autocomplete="off" required></label>
+        <label>PIN <input name="pin" type="password" inputmode="numeric" autocomplete="off" required></label>
+        <button type="submit" class="primario">Vincular</button>
+        <button type="button" class="secundario" data-ir="vista-inicio">Volver</button>
+      </form>
+    </section>
+
+    <!-- Configurar kiosco -->
+    <section id="vista-config-kiosco" class="vista" hidden>
+      <h2>Configurar como kiosco</h2>
+      <p class="tenue">Ingrese la clave de kiosco (está en la hoja <em>Config</em>, clave <code>CLAVE_KIOSCO</code>).</p>
+      <form id="form-kiosco">
+        <label>Clave de kiosco <input name="clave" autocomplete="off" required></label>
+        <button type="submit" class="primario">Activar kiosco</button>
+        <button type="button" class="secundario" data-ir="vista-inicio">Volver</button>
+      </form>
+    </section>
+
+    <!-- Modo celular -->
+    <section id="vista-celular" class="vista" hidden>
+      <p class="saludo">Hola, <strong id="cel-nombre"></strong></p>
+      <div class="reloj" data-reloj></div>
+      <div class="fecha" data-fecha></div>
+      <div id="cel-botones" class="botones"></div>
+      <h3>Marcas de hoy</h3>
+      <ul id="cel-marcas" class="marcas"></ul>
+      <button class="secundario" id="cel-actualizar">Actualizar</button>
+    </section>
+
+    <!-- Modo kiosco -->
+    <section id="vista-kiosco" class="vista" hidden>
+      <div class="kiosco">
+        <div>
+          <div class="reloj grande" data-reloj></div>
+          <div class="fecha" data-fecha></div>
+          <video id="camara" autoplay playsinline muted hidden></video>
+        </div>
+        <div id="kio-teclado">
+          <p class="centro">Ingrese su PIN</p>
+          <div id="kio-pin" class="pin" aria-live="polite"></div>
+          <div class="teclado">
+            <button data-tecla="1">1</button><button data-tecla="2">2</button><button data-tecla="3">3</button>
+            <button data-tecla="4">4</button><button data-tecla="5">5</button><button data-tecla="6">6</button>
+            <button data-tecla="7">7</button><button data-tecla="8">8</button><button data-tecla="9">9</button>
+            <button data-tecla="borrar" aria-label="Borrar">⌫</button><button data-tecla="0">0</button>
+            <button data-tecla="ok" class="ok">OK</button>
+          </div>
+        </div>
+        <div id="kio-empleado" hidden>
+          <p class="saludo">Hola, <strong id="kio-nombre"></strong></p>
+          <div id="kio-botones" class="botones"></div>
+          <button class="secundario" id="kio-cancelar">Cancelar</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Resultado de una marca / mensajes -->
+  <div id="aviso" class="aviso" hidden role="alert">
+    <div class="aviso-caja">
+      <div id="aviso-icono" class="aviso-icono"></div>
+      <p id="aviso-titulo" class="aviso-titulo"></p>
+      <p id="aviso-texto"></p>
+      <button class="primario" id="aviso-cerrar">Aceptar</button>
+    </div>
+  </div>
+
+  <canvas id="lienzo" width="320" height="240" hidden></canvas>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

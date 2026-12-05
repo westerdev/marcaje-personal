@@ -23,13 +23,14 @@ const NOMBRE_TIPO = {
 
 const CABECERAS = {
   Config: ['Clave', 'Valor', 'Descripción'],
-  Empleados: ['ID', 'Nombre', 'PIN', 'Activo', 'HoraEntrada', 'HoraSalida', 'PermiteRemoto', 'TokenDispositivo', 'VinculadoEl'],
+  Empleados: ['ID', 'Nombre', 'PIN', 'Activo', 'HoraEntrada', 'HoraSalida', 'PermiteRemoto', 'TokenDispositivo', 'VinculadoEl',
+    'HuellaId', 'HuellaClave'],
   Marcas: ['FechaHora', 'Fecha', 'Hora', 'EmpleadoID', 'Nombre', 'Tipo', 'Origen', 'Latitud', 'Longitud',
     'PrecisionM', 'DistanciaM', 'DentroZona', 'AtrasoMin', 'Foto', 'Observacion'],
 };
 
 // Columnas (base 0) de la hoja Empleados
-const E = { ID: 0, NOMBRE: 1, PIN: 2, ACTIVO: 3, H_ENT: 4, H_SAL: 5, REMOTO: 6, TOKEN: 7, VINC: 8 };
+const E = { ID: 0, NOMBRE: 1, PIN: 2, ACTIVO: 3, H_ENT: 4, H_SAL: 5, REMOTO: 6, TOKEN: 7, VINC: 8, HUELLA_ID: 9, HUELLA_CLAVE: 10 };
 
 function configPorDefecto_() {
   return [
@@ -43,6 +44,7 @@ function configPorDefecto_() {
     ['OFICINA_LNG', '', 'Longitud de la oficina (ej. -89.2182)'],
     ['RADIO_METROS', '150', 'Distancia máxima a la oficina para marcar desde el celular'],
     ['BLOQUEAR_FUERA_ZONA', 'NO', 'SI = rechaza marcas fuera del radio. NO = las acepta pero las señala.'],
+    ['EXIGIR_HUELLA', 'NO', 'SI = desde el celular solo se marca con huella (o rostro). NO = la huella es opcional.'],
     ['FOTO_KIOSCO', 'SI', 'SI = la tablet de la entrada toma una foto en cada marca'],
     ['CLAVE_KIOSCO', generarClave_(), 'Clave para configurar la tablet/PC de la entrada como kiosco'],
     ['CARPETA_ID', '', 'Carpeta de Drive para fotos y reportes (se llena sola)'],
@@ -83,6 +85,7 @@ function prepararHojas() {
   const emp = ss.getSheetByName(HOJAS.EMPLEADOS);
   emp.getRange('A:C').setNumberFormat('@');
   emp.getRange('E:F').setNumberFormat('@');
+  emp.getRange('H:K').setNumberFormat('@');
   const marcas = ss.getSheetByName(HOJAS.MARCAS);
   marcas.getRange('A:A').setNumberFormat('yyyy-mm-dd hh:mm:ss');
   marcas.getRange('B:C').setNumberFormat('@');
@@ -142,7 +145,8 @@ function desvincularMenu() {
   const datos = leerEmpleados_();
   const i = datos.filas.findIndex(function (f) { return f[E.ID] === id; });
   if (i === -1) return ui.alert('No existe un empleado con ID ' + id);
-  datos.hoja.getRange(i + 2, E.TOKEN + 1, 1, 2).clearContent();
+  // Borra token, fecha y huella: el celular nuevo registra su propia huella
+  datos.hoja.getRange(i + 2, E.TOKEN + 1, 1, 4).clearContent();
   ui.alert('Celular desvinculado para ' + datos.filas[i][E.NOMBRE] + '.');
 }
 
@@ -162,7 +166,10 @@ function doPost(e) {
     return json_({ ok: false, error: 'Solicitud inválida' });
   }
   try {
-    const acciones = { info: info_, verificarKiosco: verificarKiosco_, vincular: vincular_, estado: estado_, marcar: marcar_ };
+    const acciones = {
+      info: info_, verificarKiosco: verificarKiosco_, vincular: vincular_, estado: estado_, marcar: marcar_,
+      registrarHuella: registrarHuella_,
+    };
     const fn = acciones[req.accion];
     if (!fn) throw new ErrorUsuario('Acción desconocida');
     return json_(Object.assign({ ok: true }, fn(req)));
@@ -213,11 +220,19 @@ function vincular_(req) {
 function estado_(req) {
   const emp = identificar_(req);
   const hoy = marcasDeHoy_(emp.id);
-  return {
+  const r = {
     nombre: emp.nombre,
     marcas: hoy.map(function (m) { return { tipo: m.tipo, nombre: NOMBRE_TIPO[m.tipo], hora: m.hora }; }),
     sugerido: siguienteTipo_(hoy),
   };
+  if (req.origen === 'CELULAR') {
+    r.huella = { registrada: !!emp.huellaClave, exigida: config_().EXIGIR_HUELLA === 'SI' };
+    if (emp.huellaClave) {
+      r.huella.credId = emp.huellaId;
+      r.huella.reto = nuevoReto_(emp.id);
+    }
+  }
+  return r;
 }
 
 function marcar_(req) {
@@ -232,6 +247,17 @@ function marcar_(req) {
     const t = ahora_();
     const hoy = marcasDeHoy_(emp.id);
     const obs = [];
+
+    // Huella: si el empleado la registró, es obligatoria en cada marca desde el celular
+    let origen = req.origen;
+    if (req.origen === 'CELULAR') {
+      if (emp.huellaClave) {
+        verificarHuella_(emp, req.huella);
+        origen = 'CELULAR+HUELLA';
+      } else if (c.EXIGIR_HUELLA === 'SI') {
+        throw new ErrorUsuario('Debe activar la huella en este celular antes de marcar.');
+      }
+    }
 
     const repetida = hoy.find(function (m) { return m.tipo === tipo; });
     if (repetida) throw new ErrorUsuario('Ya registró "' + NOMBRE_TIPO[tipo] + '" hoy a las ' + repetida.hora);
@@ -272,7 +298,7 @@ function marcar_(req) {
 
     SpreadsheetApp.getActive().getSheetByName(HOJAS.MARCAS).appendRow([
       // El apóstrofo obliga a Sheets a guardar texto: '001' no se convierte en 1
-      t.fecha, "'" + t.dia, "'" + t.hora, "'" + emp.id, emp.nombre, tipo, req.origen,
+      t.fecha, "'" + t.dia, "'" + t.hora, "'" + emp.id, emp.nombre, tipo, origen,
       lat, lng, prec, dist, dentro, atraso, foto, obs.join('; '),
     ]);
     guardarMarcaDeHoy_(emp.id, t.dia, hoy.concat([{ tipo: tipo, hora: t.hora.substring(0, 5) }]));
@@ -316,6 +342,8 @@ function identificar_(req) {
     horaEntrada: f[E.H_ENT],
     horaSalida: f[E.H_SAL],
     remoto: f[E.REMOTO] === 'SI',
+    huellaId: f[E.HUELLA_ID],
+    huellaClave: f[E.HUELLA_CLAVE],
   };
 }
 
@@ -351,6 +379,199 @@ function marcasDeHoy_(id) {
 
 function guardarMarcaDeHoy_(id, dia, marcas) {
   PropertiesService.getScriptProperties().setProperty('hoy_' + id, JSON.stringify({ fecha: dia, marcas: marcas }));
+}
+
+/* ===================================================================== */
+/*  Huella en el celular (WebAuthn / passkeys)                            */
+/*                                                                        */
+/*  La huella nunca sale del teléfono. Al activarla, el teléfono crea un  */
+/*  par de claves y nos entrega solo la pública. En cada marca firma un   */
+/*  reto de un solo uso, y solo lo hace si el sensor reconoce al dueño.   */
+/*  Aquí se comprueba esa firma (ECDSA P-256 con SHA-256).                */
+/* ===================================================================== */
+
+// Encabezado DER de una clave pública EC P-256 (SubjectPublicKeyInfo); le siguen 65 bytes 04|X|Y
+const SPKI_P256 = '3059301306072a8648ce3d020106082a8648ce3d030107034200';
+const MINUTOS_RETO = 10;
+
+function registrarHuella_(req) {
+  if (req.origen !== 'CELULAR') throw new ErrorUsuario('La huella solo se activa desde el celular');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const emp = identificar_(req);
+    if (emp.huellaClave) {
+      throw new ErrorUsuario('La huella ya está activa. Para cambiarla, pida al administrador que desvincule el celular.');
+    }
+    const credId = String(req.credId || '');
+    const spki = bytesAHex_(b64aBytes_(req.clave || ''));
+    const rp = String(req.rpId || '');
+    if (!/^[A-Za-z0-9_-]{16,1400}$/.test(credId)) throw new ErrorUsuario('Datos de huella inválidos');
+    if (spki.length !== 182 || spki.indexOf(SPKI_P256) !== 0) {
+      throw new ErrorUsuario('Este celular usa un tipo de clave no compatible. Siga marcando como hasta ahora.');
+    }
+    if (!/^[a-z0-9.-]+$/i.test(rp)) throw new ErrorUsuario('Datos de huella inválidos');
+    const punto = spki.substring(SPKI_P256.length + 2); // sin el 04 inicial
+    const q = { x: BigInt('0x' + punto.substring(0, 64)), y: BigInt('0x' + punto.substring(64)) };
+    if (!p256EnCurva_(q)) throw new ErrorUsuario('Datos de huella inválidos');
+    const clave = JSON.stringify({ alg: 'ES256', rp: rp, x: punto.substring(0, 64), y: punto.substring(64) });
+    const datos = leerEmpleados_();
+    const i = datos.filas.findIndex(function (f) { return f[E.ID] === emp.id; });
+    datos.hoja.getRange(i + 2, E.HUELLA_ID + 1, 1, 2).setValues([[credId, clave]]);
+    return { nombre: emp.nombre };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function nuevoReto_(empleadoId) {
+  const reto = Utilities.base64EncodeWebSafe(Utilities.getUuid() + Utilities.getUuid()).replace(/=+$/, '');
+  CacheService.getScriptCache().put('reto_' + reto, empleadoId, MINUTOS_RETO * 60);
+  return reto;
+}
+
+/** Lanza ErrorUsuario si la firma de la huella no es válida para este empleado. */
+function verificarHuella_(emp, h) {
+  if (!h || !h.clientData || !h.authData || !h.firma) {
+    throw new ErrorUsuario('Falta la verificación con huella. Actualice la página e intente de nuevo.');
+  }
+  if (h.credId !== emp.huellaId) throw new ErrorUsuario('La huella no corresponde a este celular');
+  const clave = JSON.parse(emp.huellaClave);
+
+  const clientDataBytes = b64aBytes_(h.clientData);
+  const cd = JSON.parse(Utilities.newBlob(clientDataBytes).getDataAsString('UTF-8'));
+  if (cd.type !== 'webauthn.get') throw new ErrorUsuario('Verificación de huella inválida');
+
+  // Reto de un solo uso, emitido para este mismo empleado
+  const cache = CacheService.getScriptCache();
+  const dueno = cache.get('reto_' + cd.challenge);
+  if (!dueno || dueno !== emp.id) throw new ErrorUsuario('La verificación venció. Toque de nuevo el botón para marcar.');
+  cache.remove('reto_' + cd.challenge);
+
+  // La página que pidió la huella debe ser la misma donde se activó
+  const host = String(cd.origin || '').replace(/^https?:\/\//, '').replace(/:\d+$/, '');
+  const seguro = /^https:\/\//.test(cd.origin) || host === 'localhost';
+  if (!seguro || host !== clave.rp) throw new ErrorUsuario('Verificación de huella desde un sitio no autorizado');
+
+  const auth = b64aBytes_(h.authData);
+  if (auth.length < 37) throw new ErrorUsuario('Verificación de huella inválida');
+  const rpHash = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, clave.rp, Utilities.Charset.UTF_8);
+  if (bytesAHex_(auth.slice(0, 32)) !== bytesAHex_(rpHash)) throw new ErrorUsuario('Verificación de huella inválida');
+  const flags = auth[32] & 0xff;
+  // 0x01 = el usuario tocó el sensor, 0x04 = el teléfono verificó su identidad (huella, rostro o bloqueo)
+  if ((flags & 0x05) !== 0x05) throw new ErrorUsuario('El celular no confirmó su huella. Intente de nuevo.');
+
+  // Mensaje firmado: authenticatorData || SHA-256(clientDataJSON)
+  const mensaje = auth.concat(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, clientDataBytes));
+  const hash = BigInt('0x' + bytesAHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, mensaje)));
+  const firma = derAFirma_(b64aBytes_(h.firma));
+  const q = { x: BigInt('0x' + clave.x), y: BigInt('0x' + clave.y) };
+  if (!firma || !p256Verificar_(q, hash, firma.r, firma.s)) throw new ErrorUsuario('La huella no se pudo verificar');
+}
+
+/** base64 o base64url (con o sin relleno) -> arreglo de bytes. */
+function b64aBytes_(s) {
+  s = String(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  while (s.length % 4) s += '=';
+  return Utilities.base64DecodeWebSafe(s);
+}
+
+function bytesAHex_(bytes) {
+  let h = '';
+  for (let i = 0; i < bytes.length; i++) h += ((bytes[i] & 0xff) + 0x100).toString(16).substring(1);
+  return h;
+}
+
+/** Firma DER (SEQUENCE { INTEGER r, INTEGER s }) -> { r, s } como BigInt. */
+function derAFirma_(b) {
+  b = b.map(function (x) { return x & 0xff; });
+  if (b[0] !== 0x30 || b[2] !== 0x02) return null;
+  const lr = b[3];
+  if (b[4 + lr] !== 0x02) return null;
+  const ls = b[5 + lr];
+  if (6 + lr + ls !== b.length) return null;
+  return {
+    r: BigInt('0x' + bytesAHex_(b.slice(4, 4 + lr))),
+    s: BigInt('0x' + bytesAHex_(b.slice(6 + lr, 6 + lr + ls))),
+  };
+}
+
+/* --- Curva P-256 (NIST secp256r1) con BigInt --- */
+
+const P256 = {
+  p: BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
+  n: BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+  b: BigInt('0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b'),
+  gx: BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'),
+  gy: BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5'),
+};
+
+function modP_(a, m) { const r = a % m; return r < 0n ? r + m : r; }
+
+function invMod_(a, m) {
+  let r0 = m, r1 = modP_(a, m), t0 = 0n, t1 = 1n;
+  while (r1 !== 0n) {
+    const q = r0 / r1;
+    [r0, r1] = [r1, r0 - q * r1];
+    [t0, t1] = [t1, t0 - q * t1];
+  }
+  return modP_(t0, m);
+}
+
+function p256EnCurva_(q) {
+  const p = P256.p;
+  if (q.x < 0n || q.x >= p || q.y < 0n || q.y >= p) return false;
+  return modP_(q.y * q.y - (q.x * q.x * q.x - 3n * q.x + P256.b), p) === 0n;
+}
+
+// Puntos en coordenadas jacobianas [X, Y, Z]; null = punto al infinito
+function p256Doblar_(P) {
+  if (!P) return null;
+  const p = P256.p, X = P[0], Y = P[1], Z = P[2];
+  if (Y === 0n) return null;
+  const delta = Z * Z % p, gamma = Y * Y % p, beta = X * gamma % p;
+  const alfa = 3n * ((X - delta) * (X + delta) % p) % p;
+  const X3 = modP_(alfa * alfa - 8n * beta, p);
+  const Z3 = modP_((Y + Z) * (Y + Z) - gamma - delta, p);
+  const Y3 = modP_(alfa * (4n * beta - X3) - 8n * (gamma * gamma % p), p);
+  return [X3, Y3, Z3];
+}
+
+function p256Sumar_(P, Q) {
+  if (!P) return Q;
+  if (!Q) return P;
+  const p = P256.p;
+  const z1z1 = P[2] * P[2] % p, z2z2 = Q[2] * Q[2] % p;
+  const u1 = P[0] * z2z2 % p, u2 = Q[0] * z1z1 % p;
+  const s1 = P[1] * Q[2] % p * z2z2 % p, s2 = Q[1] * P[2] % p * z1z1 % p;
+  if (u1 === u2) return s1 === s2 ? p256Doblar_(P) : null;
+  const h = modP_(u2 - u1, p), i = 4n * h * h % p, j = h * i % p;
+  const r = modP_(2n * (s2 - s1), p), v = u1 * i % p;
+  const X3 = modP_(r * r - j - 2n * v, p);
+  const Y3 = modP_(r * (v - X3) - 2n * s1 * j, p);
+  const Z3 = modP_(((P[2] + Q[2]) * (P[2] + Q[2]) - z1z1 - z2z2) % p * h, p);
+  return [X3, Y3, Z3];
+}
+
+/** Verificación ECDSA: (u1·G + u2·Q).x mod n === r */
+function p256Verificar_(q, hash, r, s) {
+  const n = P256.n, p = P256.p;
+  if (r <= 0n || r >= n || s <= 0n || s >= n || !p256EnCurva_(q)) return false;
+  const w = invMod_(s, n);
+  const u1 = modP_(hash, n) * w % n, u2 = r * w % n;
+  const G = [P256.gx, P256.gy, 1n], Q = [q.x, q.y, 1n], GQ = p256Sumar_(G, Q);
+  let R = null;
+  for (let bit = 255; bit >= 0; bit--) { // truco de Shamir: una sola pasada para ambas multiplicaciones
+    R = p256Doblar_(R);
+    const a = (u1 >> BigInt(bit)) & 1n, b = (u2 >> BigInt(bit)) & 1n;
+    if (a && b) R = p256Sumar_(R, GQ);
+    else if (a) R = p256Sumar_(R, G);
+    else if (b) R = p256Sumar_(R, Q);
+  }
+  if (!R) return false;
+  const zi = invMod_(R[2], p);
+  const x = R[0] * (zi * zi % p) % p;
+  return x % n === r;
 }
 
 /* ===================================================================== */

@@ -109,6 +109,13 @@ button:disabled { opacity: .5; cursor: default; }
 }
 .marca:disabled { opacity: .45; }
 
+/* Aviso para activar la huella */
+.huella {
+  background: #fff; border: 2px solid var(--borde); border-left: 6px solid var(--naranja);
+  border-radius: var(--radio); padding: 14px 16px; margin: 10px 0 16px;
+}
+.huella p { margin: 0 0 12px; }
+
 .marcas { list-style: none; padding: 0; margin: 0 0 18px; }
 .marcas li { padding: 10px 0; border-bottom: 1px solid var(--borde); font-variant-numeric: tabular-nums; }
 

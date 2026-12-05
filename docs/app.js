@@ -23,6 +23,9 @@
 
   let info = leerJSON(LS.info) || { empresa: 'Marcaje de personal', tipos: TIPOS_POR_DEFECTO, fotoKiosco: false };
   let ocupado = false;
+  let estadoCel = null;      // última respuesta de 'estado' en el celular (incluye el reto de la huella)
+  let estadoCelHora = 0;
+  const RETO_VIGENTE_MS = 8 * 60 * 1000; // el servidor lo acepta 10 min
 
   /* ---------------- Utilidades ---------------- */
 
@@ -96,6 +99,115 @@
     });
   }
 
+  /* ---------------- Huella (WebAuthn / passkeys) ---------------- */
+
+  function aB64url(buf) {
+    let s = '';
+    new Uint8Array(buf).forEach((b) => { s += String.fromCharCode(b); });
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function deB64url(txt) {
+    const s = atob(txt.replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(s, (c) => c.charCodeAt(0));
+  }
+
+  async function soportaHuella() {
+    try {
+      return !!(window.PublicKeyCredential &&
+        await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
+    } catch (e) { return false; }
+  }
+
+  function errorHuella(e) {
+    if (e && e.name === 'NotAllowedError') return new Error('Se canceló o venció la lectura de la huella. Intente de nuevo.');
+    if (e && e.name === 'InvalidStateError') return new Error('Este celular ya tiene una huella registrada para este sistema. Pida al administrador que lo desvincule.');
+    return new Error('No se pudo usar la huella en este celular' + (e && e.message ? ' (' + e.message + ')' : '') + '.');
+  }
+
+  /** Crea en el teléfono una clave protegida por la huella y manda la parte pública al servidor. */
+  async function activarHuella() {
+    if (ocupado) return;
+    ocupado = true;
+    try {
+      const nombre = localStorage.getItem(LS.nombre) || 'Empleado';
+      let cred;
+      try {
+        cred = await navigator.credentials.create({
+          publicKey: {
+            challenge: crypto.getRandomValues(new Uint8Array(32)),
+            rp: { id: location.hostname, name: info.empresa || 'Marcaje de personal' },
+            user: { id: crypto.getRandomValues(new Uint8Array(16)), name: nombre, displayName: nombre },
+            pubKeyCredParams: [{ type: 'public-key', alg: -7 }], // ES256 (P-256)
+            authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+            attestation: 'none',
+            timeout: 60000,
+          },
+        });
+      } catch (e) {
+        throw errorHuella(e);
+      }
+      const r = cred.response;
+      const clave = r.getPublicKey && r.getPublicKey();
+      if (!clave || (r.getPublicKeyAlgorithm && r.getPublicKeyAlgorithm() !== -7)) {
+        throw new Error('El navegador de este celular no es compatible. Actualice Chrome o Safari, o siga marcando como hasta ahora.');
+      }
+      await api('registrarHuella', {
+        origen: 'CELULAR', token: localStorage.getItem(LS.token),
+        credId: aB64url(cred.rawId), clave: aB64url(clave), rpId: location.hostname,
+      });
+      aviso('ok', 'Huella activada', 'Desde ahora, cada marca le pedirá su huella.');
+      cargarCelular();
+    } catch (err) {
+      aviso('error', 'No se activó la huella', err.message);
+    } finally {
+      ocupado = false;
+    }
+  }
+
+  /** Pide la huella y devuelve la firma del reto para enviarla con la marca. */
+  async function firmarConHuella(h) {
+    let a;
+    try {
+      a = await navigator.credentials.get({
+        publicKey: {
+          challenge: deB64url(h.reto),
+          rpId: location.hostname,
+          allowCredentials: [{ type: 'public-key', id: deB64url(h.credId) }],
+          userVerification: 'required',
+          timeout: 60000,
+        },
+      });
+    } catch (e) {
+      throw errorHuella(e);
+    }
+    return {
+      credId: aB64url(a.rawId),
+      clientData: aB64url(a.response.clientDataJSON),
+      authData: aB64url(a.response.authenticatorData),
+      firma: aB64url(a.response.signature),
+    };
+  }
+
+  /** Muestra el aviso para activar la huella; devuelve false si no se puede marcar sin ella. */
+  async function dibujarHuella(h) {
+    const caja = $('#cel-huella');
+    if (!h || h.registrada) { caja.hidden = true; return true; }
+    const puede = await soportaHuella();
+    $('#cel-huella-activar').hidden = !puede;
+    if (puede) {
+      $('#cel-huella-texto').textContent = h.exigida
+        ? 'Para marcar desde este celular debe activar su huella. Solo se hace una vez.'
+        : 'Active su huella para que nadie más pueda marcar por usted desde este celular.';
+    } else {
+      $('#cel-huella-texto').textContent = h.exigida
+        ? 'Este celular no permite usar huella y la empresa la exige. Marque en la tablet de la entrada con su PIN.'
+        : 'Este celular no permite usar huella. Puede seguir marcando como hasta ahora.';
+    }
+    caja.hidden = false;
+    return !h.exigida;
+  }
+
   /** Dibuja los botones de marca; resalta el sugerido. */
   function dibujarBotones(contenedor, sugerido, hechos, alPulsar) {
     contenedor.innerHTML = '';
@@ -129,9 +241,15 @@
     $('#cel-botones').innerHTML = '<p class="tenue centro">Consultando…</p>';
     try {
       const e = await api('estado', { origen: 'CELULAR', token: localStorage.getItem(LS.token) });
+      estadoCel = e;
+      estadoCelHora = Date.now();
       $('#cel-nombre').textContent = e.nombre;
       localStorage.setItem(LS.nombre, e.nombre);
-      dibujarBotones($('#cel-botones'), e.sugerido, e.marcas.map((m) => m.tipo), marcarCelular);
+      if (await dibujarHuella(e.huella)) {
+        dibujarBotones($('#cel-botones'), e.sugerido, e.marcas.map((m) => m.tipo), marcarCelular);
+      } else {
+        $('#cel-botones').innerHTML = '';
+      }
       const ul = $('#cel-marcas');
       ul.innerHTML = '';
       if (!e.marcas.length) ul.innerHTML = '<li class="tenue">Todavía no hay marcas hoy.</li>';
@@ -149,19 +267,38 @@
   async function marcarCelular(tipo) {
     if (ocupado) return;
     ocupado = true;
-    aviso('alerta', 'Obteniendo ubicación…', 'Espere unos segundos.');
-    $('#aviso-cerrar').hidden = true;
+    let huella = null;
     try {
+      // La huella va primero: algunos navegadores (Safari) solo la piden justo después del toque
+      if (estadoCel && estadoCel.huella && estadoCel.huella.registrada) {
+        if (Date.now() - estadoCelHora > RETO_VIGENTE_MS) {
+          aviso('alerta', 'Preparando…', 'Un momento.');
+          $('#aviso-cerrar').hidden = true;
+          estadoCel = await api('estado', { origen: 'CELULAR', token: localStorage.getItem(LS.token) });
+          estadoCelHora = Date.now();
+        }
+        aviso('alerta', 'Ponga su huella', 'Use el sensor de huella (o el rostro) de su celular.');
+        $('#aviso-cerrar').hidden = true;
+        huella = await firmarConHuella(estadoCel.huella);
+      }
+      aviso('alerta', 'Obteniendo ubicación…', 'Espere unos segundos.');
+      $('#aviso-cerrar').hidden = true;
       const c = await ubicacion();
       $('#aviso-titulo').textContent = 'Registrando…';
       const r = await api('marcar', {
         origen: 'CELULAR', token: localStorage.getItem(LS.token), tipo: tipo,
-        lat: c.latitude, lng: c.longitude, precision: c.accuracy,
+        lat: c.latitude, lng: c.longitude, precision: c.accuracy, huella: huella,
       });
       aviso(r.atraso > 0 || r.fueraDeZona ? 'alerta' : 'ok', '¡Listo, ' + r.nombre.split(' ')[0] + '!', mensajeResultado(r));
       cargarCelular();
     } catch (err) {
       aviso('error', 'No se registró la marca', err.message);
+      // El reto ya pudo usarse: se pide otro en segundo plano para el siguiente intento
+      if (huella) {
+        api('estado', { origen: 'CELULAR', token: localStorage.getItem(LS.token) })
+          .then((e) => { estadoCel = e; estadoCelHora = Date.now(); })
+          .catch(() => { estadoCelHora = 0; });
+      }
     } finally {
       $('#aviso-cerrar').hidden = false;
       ocupado = false;
@@ -273,7 +410,7 @@
       localStorage.setItem(LS.token, r.token);
       localStorage.setItem(LS.nombre, r.nombre);
       f.reset();
-      aviso('ok', 'Celular vinculado', 'Bienvenido/a, ' + r.nombre + '. Ya puede marcar desde aquí.');
+      aviso('ok', 'Celular vinculado', 'Bienvenido/a, ' + r.nombre + '.');
       cargarCelular();
     } catch (err) {
       aviso('error', 'No se pudo vincular', err.message);
@@ -325,6 +462,12 @@
     $('#btn-ajustes').addEventListener('click', ajustes);
     $('#aviso-cerrar').addEventListener('click', cerrarAviso);
     $('#cel-actualizar').addEventListener('click', cargarCelular);
+    $('#cel-huella-activar').addEventListener('click', activarHuella);
+    // Al volver a la app después de un rato, refresca las marcas y el reto de la huella
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && localStorage.getItem(LS.modo) === 'CELULAR' &&
+          !ocupado && Date.now() - estadoCelHora > 5 * 60 * 1000) cargarCelular();
+    });
     $('#kio-cancelar').addEventListener('click', reiniciarKiosco);
     $$('[data-tecla]').forEach((b) => b.addEventListener('click', () => teclaKiosco(b.dataset.tecla)));
     document.addEventListener('keydown', (e) => {

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1fa954">
+  <title>Manual del sistema de marcaje con huella</title>
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <style>
+    :root {
+      --verde: #1fa954; --verde-osc: #15863f; --verde-claro: #e7f6ed;
+      --naranja: #ff6000; --naranja-claro: #fff0e6;
+      --texto: #1b1d1c; --tenue: #5d6460; --borde: #d7dcd9; --fondo: #f6f7f6;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--texto); background: var(--fondo); line-height: 1.55;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { background: #fff; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    header img { height: 52px; width: auto; display: block; }
+    header a { color: var(--verde-osc); font-weight: 700; text-decoration: none; }
+    .franjas { height: 10px; background: linear-gradient(var(--naranja) 0 30%, #fff 30% 50%, var(--verde) 50% 100%); }
+    main { max-width: 860px; margin: 0 auto; padding: 24px 18px 60px; }
+    h1 { font-size: 1.9rem; margin: 6px 0 4px; line-height: 1.2; }
+    .fecha { color: var(--tenue); margin: 0 0 22px; }
+    h2 { font-size: 1.4rem; margin: 40px 0 10px; padding-top: 14px; border-top: 3px solid var(--verde-claro); }
+    h3 { font-size: 1.1rem; margin: 26px 0 8px; }
+    nav { background: #fff; border: 1px solid var(--borde); border-left: 6px solid var(--verde); border-radius: 12px; padding: 12px 18px; }
+    nav ol { margin: 6px 0; padding-left: 20px; }
+    nav a { color: var(--verde-osc); }
+    table { width: 100%; border-collapse: collapse; background: #fff; margin: 12px 0; font-size: .95rem; }
+    th, td { border: 1px solid var(--borde); padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: var(--verde-claro); }
+    code { background: var(--naranja-claro); color: #9a3a00; padding: 1px 5px; border-radius: 4px; font-size: .92em; }
+    figure { margin: 16px 0; }
+    figure img { width: 100%; height: auto; border: 1px solid var(--borde); border-radius: 12px; background: #fff; }
+    figure.angosta img { max-width: 560px; }
+    figcaption { color: var(--tenue); font-size: .92rem; font-style: italic; margin-top: 6px; }
+    .nota { background: var(--naranja-claro); border-left: 5px solid var(--naranja); padding: 10px 14px; border-radius: 8px; }
+    a { color: var(--verde-osc); }
+    @media print { header a, nav { display: none; } h2 { break-before: auto; } figure { break-inside: avoid; } }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="logo.png" alt="Wester Revelado Digital" width="900" height="273">
+    <a href="./">Ir a la pantalla de marcaje →</a>
+  </header>
+  <div class="franjas" aria-hidden="true"></div>
+
+  <main>
+    <h1>Manual del sistema de marcaje con huella</h1>
+    <p class="fecha">Actualizado el 5 de diciembre de 2026</p>
+
+    <nav aria-label="Contenido">
+      <strong>Contenido</strong>
+      <ol>
+        <li><a href="#como-funciona">Cómo funciona el marcaje</a></li>
+        <li><a href="#celular">Empleados: marcar desde el celular</a></li>
+        <li><a href="#kiosco">Empleados: marcar en la tablet de la entrada</a></li>
+        <li><a href="#administrador">Administrador</a></li>
+        <li><a href="#seguridad">Seguridad y límites de la huella</a></li>
+      </ol>
+    </nav>
+
+    <h2 id="como-funciona">Cómo funciona el marcaje</h2>
+    <p>Cada empleado marca cuatro veces al día: entrada, salida y regreso del almuerzo, y salida. Puede hacerlo desde su propio celular, confirmando con su huella, o en la tablet de la entrada con su PIN. La hora siempre la pone el servidor, no el teléfono.</p>
+    <table>
+      <thead><tr><th>Dónde marca</th><th>Cómo se identifica</th><th>Qué queda registrado</th></tr></thead>
+      <tbody>
+        <tr><td>Su celular</td><td>Celular vinculado + huella (o rostro) del teléfono + ubicación GPS</td><td>Hora, ubicación, distancia a la oficina. Origen <code>CELULAR+HUELLA</code></td></tr>
+        <tr><td>Tablet de la entrada (kiosco)</td><td>PIN de 4 a 6 dígitos + foto</td><td>Hora y foto. Origen <code>KIOSCO</code></td></tr>
+      </tbody>
+    </table>
+    <p>La página es la misma para todos: <a href="https://westerdev.github.io/marcaje-personal/">westerdev.github.io/marcaje-personal</a>. Se puede agregar a la pantalla de inicio del celular para usarla como una app.</p>
+
+    <h2 id="celular">Empleados: marcar desde el celular</h2>
+    <p>La primera vez se vincula el celular y se activa la huella; toma unos dos minutos y no se repite. Después, cada marca es tocar un botón y poner el dedo.</p>
+    <p>Antes de empezar, el celular necesita:</p>
+    <ul>
+      <li>Bloqueo de pantalla con huella o rostro (Ajustes → Seguridad). La app usa esa misma huella; no captura una nueva.</li>
+      <li>Android 9 o más reciente con Chrome, o iPhone con iOS 16 o más reciente con Safari.</li>
+      <li>Internet y la ubicación (GPS) activada.</li>
+      <li>Su ID de empleado y su PIN, que le da el administrador.</li>
+    </ul>
+
+    <h3>1. Vincular el celular</h3>
+    <ol>
+      <li>Abra la página del marcaje en el celular.</li>
+      <li>Toque <strong>Es mi celular</strong>.</li>
+      <li>Escriba su ID de empleado y su PIN, y toque <strong>Vincular</strong>.</li>
+    </ol>
+    <p>Su cuenta queda ligada a ese celular. Para usar otro, el administrador debe desvincular el anterior.</p>
+
+    <h3>2. Activar la huella</h3>
+    <ol>
+      <li>En la pantalla principal aparece un recuadro con el botón <strong>Activar huella</strong>. Tóquelo.</li>
+      <li>El teléfono le pide poner el dedo (o mirar la pantalla, si usa rostro). Hágalo.</li>
+      <li>Aparece el mensaje <strong>Huella activada</strong>.</li>
+    </ol>
+    <p>Desde ese momento, ninguna marca desde ese celular se acepta sin la huella.</p>
+    <figure>
+      <img src="manual/activar.png" alt="Vincular el celular, botón Activar huella y mensaje Huella activada" width="1810" height="1180" loading="lazy">
+      <figcaption>De izquierda a derecha: vincular con ID y PIN, el botón Activar huella y el mensaje de confirmación.</figcaption>
+    </figure>
+
+    <h3>3. Marcar</h3>
+    <ol>
+      <li>Toque el botón de la marca. El sugerido aparece resaltado en naranja: Entrada, Salida a almuerzo, Regreso de almuerzo o Salida.</li>
+      <li>Ponga el dedo cuando el teléfono lo pida.</li>
+      <li>Espere a que se obtenga la ubicación. Aparece <strong>¡Listo!</strong> con la hora registrada.</li>
+    </ol>
+    <p>Las marcas del día se ven debajo de los botones, y cada botón ya usado queda con una marca de verificación.</p>
+    <figure>
+      <img src="manual/marcar.png" alt="Botones de marca, marca registrada y día completo" width="1810" height="1180" loading="lazy">
+      <figcaption>La entrada sugerida en naranja, el aviso ¡Listo! con la hora y el día completo con las cuatro marcas.</figcaption>
+    </figure>
+
+    <h3>Mensajes y qué hacer</h3>
+    <table>
+      <thead><tr><th>Mensaje</th><th>Qué significa</th><th>Qué hacer</th></tr></thead>
+      <tbody>
+        <tr><td>Se canceló o venció la lectura de la huella</td><td>No se puso el dedo a tiempo o no fue reconocido</td><td>Toque de nuevo el botón de la marca</td></tr>
+        <tr><td>La verificación venció</td><td>La pantalla estuvo abierta mucho rato</td><td>Toque de nuevo el botón; la segunda vez funciona</td></tr>
+        <tr><td>Llegada tarde: N min</td><td>Marcó la entrada después de la tolerancia</td><td>Nada; queda en el reporte</td></tr>
+        <tr><td>Marcada fuera de la zona de la oficina</td><td>Estaba lejos de la oficina</td><td>Si no trabaja fuera, marque al llegar</td></tr>
+        <tr><td>Debe estar a menos de 150 m para marcar</td><td>La empresa no acepta marcas lejos de la oficina</td><td>Acérquese a la oficina e intente de nuevo</td></tr>
+        <tr><td>Este celular no permite usar huella</td><td>El teléfono no tiene sensor o no tiene bloqueo de pantalla</td><td>Configure el bloqueo de pantalla; si no se puede, marque en la tablet</td></tr>
+        <tr><td>Este celular ya no está vinculado</td><td>El administrador desvinculó el celular</td><td>Vuelva a vincularlo con su ID y PIN</td></tr>
+        <tr><td>Permiso de ubicación denegado</td><td>El navegador no tiene permiso de GPS</td><td>Actívelo en los ajustes del navegador para este sitio</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="kiosco">Empleados: marcar en la tablet de la entrada</h2>
+    <p>En la tablet se marca con el PIN y no se usa huella. Sirve para quien no tiene celular, tiene uno sin sensor de huella o lo olvidó.</p>
+    <ol>
+      <li>Escriba su PIN en el teclado de la pantalla y toque <strong>OK</strong>.</li>
+      <li>Aparece su nombre con los botones de marca. Toque el que corresponde.</li>
+      <li>La cámara toma una foto y aparece <strong>¡Listo!</strong> con la hora. A los pocos segundos la tablet queda lista para el siguiente.</li>
+    </ol>
+    <figure class="angosta">
+      <img src="manual/kiosco.png" alt="Teclado de PIN en la tablet de la entrada" width="1400" height="957" loading="lazy">
+    </figure>
+    <p>Si se equivoca de persona, toque <strong>Cancelar</strong>. Si nadie toca nada, la pantalla vuelve al teclado a los 20 segundos.</p>
+    <p>El PIN es personal: quien marca con el PIN de otro queda en la foto.</p>
+
+    <h2 id="administrador">Administrador</h2>
+    <p>Todo se maneja desde la hoja de Google Sheets del marcaje y su menú <strong>Marcaje</strong>. No hay que capturar ni guardar huellas: cada empleado activa la suya en su celular.</p>
+
+    <h3>Poner en marcha la huella (una sola vez)</h3>
+    <ol>
+      <li>En la hoja, abra <strong>Extensiones → Apps Script</strong>, reemplace el código por la versión nueva de <code>backend/Codigo.gs</code> y guarde.</li>
+      <li>Publique la nueva versión: <strong>Implementar → Gestionar implementaciones → Editar → Versión: nueva → Implementar</strong>. La URL no cambia.</li>
+      <li>Vuelva a la hoja y ejecute <strong>Marcaje → 1. Preparar hojas</strong>. Agrega las columnas <code>HuellaId</code> y <code>HuellaClave</code> en <code>Empleados</code> y la opción <code>EXIGIR_HUELLA</code> en <code>Config</code>. No borra datos.</li>
+      <li>Llene <code>OFICINA_LAT</code> y <code>OFICINA_LNG</code> en <code>Config</code> (clic derecho sobre la oficina en Google Maps). Sin ellas, el sistema no sabe si una marca se hizo en la oficina.</li>
+      <li>Pruebe con un celular Android y un iPhone antes de avisar a todos.</li>
+      <li>Avise a los empleados que activen la huella con el botón <strong>Activar huella</strong>.</li>
+    </ol>
+
+    <h3>Exigir la huella</h3>
+    <p>La opción <code>EXIGIR_HUELLA</code> de la hoja <code>Config</code> decide si se puede marcar desde el celular sin huella.</p>
+    <table>
+      <thead><tr><th>Valor</th><th>Empleado con huella activa</th><th>Empleado sin huella activa</th></tr></thead>
+      <tbody>
+        <tr><td><code>NO</code> (valor inicial)</td><td>Marca solo con huella</td><td>Marca como antes (solo celular vinculado)</td></tr>
+        <tr><td><code>SI</code></td><td>Marca solo con huella</td><td>No puede marcar desde el celular; debe activarla o usar la tablet</td></tr>
+      </tbody>
+    </table>
+    <p>Recomendación: dejar <code>NO</code> durante una o dos semanas y cambiar a <code>SI</code> cuando todos tengan la huella activa. Para saber quién falta, filtre en <code>Empleados</code> las filas con <code>HuellaClave</code> vacía.</p>
+    <figure>
+      <img src="manual/exigida.png" alt="Pantalla con EXIGIR_HUELLA en SI: con sensor pide activarla; sin sensor envía a la tablet" width="1220" height="1180" loading="lazy">
+      <figcaption>Con <code>EXIGIR_HUELLA = SI</code> los botones de marca no aparecen hasta activar la huella. Si el celular no tiene sensor, se pide marcar en la tablet.</figcaption>
+    </figure>
+
+    <h3>Cambio de celular o huella que no funciona</h3>
+    <ol>
+      <li>Ejecute <strong>Marcaje → Desvincular celular de un empleado…</strong> y escriba el ID.</li>
+      <li>Se borran el celular vinculado y la huella de ese empleado.</li>
+      <li>El empleado vincula el celular nuevo con su ID y PIN y vuelve a tocar <strong>Activar huella</strong>.</li>
+    </ol>
+    <p>No edite a mano las columnas <code>TokenDispositivo</code>, <code>VinculadoEl</code>, <code>HuellaId</code> ni <code>HuellaClave</code>.</p>
+
+    <h3>Revisar las marcas</h3>
+    <p>La columna <code>Origen</code> de la hoja <code>Marcas</code> dice cómo se hizo cada una:</p>
+    <table>
+      <thead><tr><th>Origen</th><th>Significa</th></tr></thead>
+      <tbody>
+        <tr><td><code>CELULAR+HUELLA</code></td><td>Desde el celular vinculado, confirmada con la huella</td></tr>
+        <tr><td><code>CELULAR</code></td><td>Desde el celular vinculado, sin huella (solo posible con <code>EXIGIR_HUELLA = NO</code> y sin huella activa)</td></tr>
+        <tr><td><code>KIOSCO</code></td><td>En la tablet, con PIN; la columna <code>Foto</code> tiene el enlace a la foto</td></tr>
+      </tbody>
+    </table>
+    <p>Las columnas <code>DentroZona</code> y <code>Observacion</code> marcan lo que hay que revisar: fuera de zona, sin entrada previa o marcas fuera de orden.</p>
+
+    <h3>Reportes</h3>
+    <p><strong>Marcaje → Generar reporte mensual…</strong> crea la hoja <code>Reporte AAAA-MM</code> con días trabajados, ausencias, atrasos, horas trabajadas, horas extra y marcas fuera de zona por empleado. Las marcas con huella cuentan igual que las demás. Para exportarlo, abra esa hoja y use <strong>Exportar reporte abierto a PDF</strong> o <strong>a Excel</strong>.</p>
+
+    <h3>Clave del kiosco</h3>
+    <p>Para convertir una tablet en kiosco, o para salir de ese modo, se pide la clave <code>CLAVE_KIOSCO</code> de la hoja <code>Config</code>. Si se cambia, hay que volver a escribirla en la tablet.</p>
+
+    <h2 id="seguridad">Seguridad y límites de la huella</h2>
+    <p>La huella nunca sale del teléfono ni llega a la empresa. Al activarla, el celular crea una clave que solo usa después de reconocer a su dueño; a la hoja llega únicamente la parte pública, que no sirve para reconstruir la huella.</p>
+    <p>En cada marca, el servidor envía un código de un solo uso que vence a los 10 minutos, el teléfono lo firma tras leer la huella y el servidor comprueba la firma. Una marca se rechaza si:</p>
+    <ul>
+      <li>la firma no corresponde a la clave registrada para ese empleado (otro teléfono);</li>
+      <li>el código ya se usó, venció o era de otro empleado;</li>
+      <li>la petición viene de otra página web;</li>
+      <li>el teléfono no confirmó la identidad del usuario.</li>
+    </ul>
+    <p>Lo que la huella no garantiza:</p>
+    <ul>
+      <li><strong>No identifica el dedo.</strong> Cualquier huella registrada en ese celular sirve. Si el empleado registró la huella de otra persona en su teléfono, esa persona puede marcar.</li>
+      <li><strong>El bloqueo de pantalla también vale.</strong> Android y iPhone aceptan el patrón o PIN del teléfono en lugar de la huella, y desde una página web no se puede impedir. Quien conozca el desbloqueo del celular puede marcar.</li>
+      <li><strong>Requiere internet.</strong> Sin conexión no se puede marcar.</li>
+    </ul>
+
+    <h3>Pruebas realizadas</h3>
+    <p>46 pruebas automáticas pasaron antes de publicar esta versión: 38 del servidor (marcas, atrasos, zona, kiosco, reportes y cada caso de rechazo de la huella) y 8 en el navegador Chromium con un sensor de huella simulado (vincular, activar, marcar el día completo, huella rechazada, celular sin sensor y kiosco).</p>
+  </main>
+</body>
+</html>

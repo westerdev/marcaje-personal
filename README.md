@@ -13,6 +13,8 @@ Sistema de control de asistencia **sin costo y sin servidores** para empresas pe
  (PIN + foto)                                       Reportes PDF/Excel
 ```
 
+**Manual de uso** (empleados y administrador): https://westerdev.github.io/marcaje-personal/manual.html
+
 ## Qué hace
 
 | Función | Detalle |
